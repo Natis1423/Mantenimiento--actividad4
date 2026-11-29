@@ -45,7 +45,7 @@ TextoNoVacio = Annotated[
 
 
 class PedidoEntrada(BaseModel):
-    """Datos que envía el cliente para crear un pedido."""
+    """Datos que envía el cliente para crear o actualizar un pedido."""
 
     numero: TextoNoVacio
     cliente: TextoNoVacio
@@ -59,9 +59,15 @@ def siguiente_id():
     return max(pedido["id"] for pedido in PEDIDOS) + 1
 
 
-def existe_numero(numero):
-    """Indica si ya hay un pedido registrado con ese número."""
-    return any(pedido["numero"] == numero for pedido in PEDIDOS)
+def existe_numero(numero, excluir_id=None):
+    """Indica si ya hay un pedido con ese número.
+
+    Si se indica excluir_id, se ignora ese pedido (útil al actualizar).
+    """
+    return any(
+        pedido["numero"] == numero and pedido["id"] != excluir_id
+        for pedido in PEDIDOS
+    )
 
 
 @app.get("/")
@@ -136,6 +142,27 @@ def eliminar_pedido(
     raise HTTPException(
         status_code=404, detail=f"El pedido {pedido_id} no existe"
     )
+
+
+@app.put("/pedidos/{pedido_id}")
+def actualizar_pedido(pedido_id: int, datos: PedidoEntrada):
+    # HU2: buscamos el pedido; si no existe -> 404 Not Found
+    pedido = next((p for p in PEDIDOS if p["id"] == pedido_id), None)
+    if pedido is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"El pedido {pedido_id} no existe",
+        )
+
+    # El nuevo numero no puede pertenecer a OTRO pedido -> 409 Conflict
+    if existe_numero(datos.numero, excluir_id=pedido_id):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Ya existe otro pedido con el numero {datos.numero}",
+        )
+
+    pedido.update(datos.model_dump())
+    return pedido                            # 200 OK
     raise HTTPException(
         status_code=404,
         detail=f"El pedido {pedido_id} no existe",
