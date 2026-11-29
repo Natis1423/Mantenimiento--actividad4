@@ -2,6 +2,8 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Path
 
+from estadisticas import calcular_resumen_pedidos
+
 app = FastAPI(title="My FastAPI Application", description="This is a sample FastAPI application.", version="1.0.0")
 
 PEDIDOS = [
@@ -14,6 +16,13 @@ PEDIDOS = [
 def ruta_de_prueba():
     # Devolvemos un diccionario de Python y FastAPI lo convierte en JSON
     return {"mensaje": "¡Hola! La API está funcionando"}
+
+
+@app.get("/resumen")
+def obtener_resumen() -> dict[str, Any]:
+    """Devuelve el resumen estadístico de los pedidos registrados."""
+    return calcular_resumen_pedidos(PEDIDOS)
+
 
 @app.get("/pedidos")
 def listar_pedidos(numero: str | None = None):
