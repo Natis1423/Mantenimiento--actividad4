@@ -96,6 +96,27 @@ def crear_pedido(datos: PedidoEntrada):
     return nuevo_pedido                      # 201 Created
 
 
+# IMPORTANTE: esta ruta va ANTES de /pedidos/{pedido_id}; si no, FastAPI
+# intentaría interpretar "buscar" como un pedido_id.
+@app.get("/pedidos/buscar")
+def buscar_pedidos(cliente: str | None = None, evento: str | None = None):
+    # HU3: coincidencia parcial sin distinguir mayúsculas/minúsculas.
+    # Los filtros son opcionales y se pueden combinar; sin filtros se
+    # devuelven todos. Si nada coincide se devuelve [] con 200 OK.
+    resultado = PEDIDOS
+    if cliente:
+        texto = cliente.strip().casefold()
+        resultado = [
+            p for p in resultado if texto in p["cliente"].casefold()
+        ]
+    if evento:
+        texto = evento.strip().casefold()
+        resultado = [
+            p for p in resultado if texto in p["evento"].casefold()
+        ]
+    return resultado
+
+
 @app.get("/pedidos/{pedido_id}")
 def obtener_pedido(pedido_id: int):
     for pedido in PEDIDOS:
