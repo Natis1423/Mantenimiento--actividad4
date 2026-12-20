@@ -1,9 +1,4 @@
-from typing import Any
-
-from fastapi import FastAPI, HTTPException, Path
-
-from estadisticas import calcular_resumen_pedidos
-
+from fastapi import FastAPI, HTTPException
 app = FastAPI(title="My FastAPI Application", description="This is a sample FastAPI application.", version="1.0.0")
 
 PEDIDOS = [
@@ -17,13 +12,6 @@ def ruta_de_prueba():
     # Devolvemos un diccionario de Python y FastAPI lo convierte en JSON
     return {"mensaje": "¡Hola! La API está funcionando"}
 
-
-@app.get("/resumen")
-def obtener_resumen() -> dict[str, Any]:
-    """Devuelve el resumen estadístico de los pedidos registrados."""
-    return calcular_resumen_pedidos(PEDIDOS)
-
-
 @app.get("/pedidos")
 def listar_pedidos(numero: str | None = None):
     if numero is None:
@@ -36,36 +24,12 @@ def listar_pedidos(numero: str | None = None):
             resultado.append(pedido)
     return resultado
 
-
 @app.get("/pedidos/{pedido_id}")
-def obtener_pedido(
-    pedido_id: int = Path(..., gt=0, description="ID positivo del pedido"),
-) -> dict[str, Any]:
-    """Obtiene un pedido existente por su identificador."""
+def obtener_pedido(pedido_id: int):
     for pedido in PEDIDOS:
         if pedido["id"] == pedido_id:
-            return pedido
+            return pedido                    # lo encontramos: 200 OK
 
-    raise HTTPException(
-        status_code=404,
-        detail=f"El pedido {pedido_id} no existe",
-    )
-
-
-@app.delete("/pedidos/{pedido_id}")
-def eliminar_pedido(
-    pedido_id: int = Path(..., gt=0, description="ID positivo del pedido"),
-) -> dict[str, Any]:
-    """Elimina un pedido existente por su identificador."""
-    for indice, pedido in enumerate(PEDIDOS):
-        if pedido["id"] == pedido_id:
-            pedido_eliminado = PEDIDOS.pop(indice)
-            return {
-                "mensaje": f"Pedido {pedido_id} eliminado correctamente",
-                "pedido_eliminado": pedido_eliminado,
-            }
-
-    raise HTTPException(
-        status_code=404,
-        detail=f"El pedido {pedido_id} no existe",
-    )
+    # Si el for terminó y no lo encontró -> respondemos 404 (No encontrado)
+    # "raise" lanza el error y la función termina aquí.
+    raise HTTPException(status_code=404, detail=f"El pedido {pedido_id} no existe")
